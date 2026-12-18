@@ -1,4 +1,6 @@
-﻿using Umbraco.Cms.Core.Models.PublishedContent;
+﻿using System.Collections.Generic;
+using System.Text.Json;
+using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
 
@@ -53,11 +55,28 @@ namespace Our.Umbraco.Emptiness.PropertyValueConverters
             if (source is bool boolean)
                 return boolean;
 
-            var config = propertyType.DataType.ConfigurationAs<TrueFalseConfiguration>();
+            return GetDefaultValue(propertyType);
+        }
 
-            var defaultValue = config?.Default ?? false;
+        /// <summary>
+        /// Reads the "Preset value" configured on the True/False data type.
+        /// Since Umbraco 14 this is stored in the configuration dictionary under the "default" key.
+        /// </summary>
+        private static bool GetDefaultValue(IPublishedPropertyType propertyType)
+        {
+            if (propertyType.DataType.ConfigurationObject is not IDictionary<string, object> config
+                || !config.TryGetValue("default", out var defaultValue))
+            {
+                return false;
+            }
 
-            return defaultValue;
+            return defaultValue switch
+            {
+                bool b => b,
+                string s => s == "1" || (bool.TryParse(s, out var parsed) && parsed),
+                JsonElement { ValueKind: JsonValueKind.True } => true,
+                _ => false,
+            };
         }
     }
 }

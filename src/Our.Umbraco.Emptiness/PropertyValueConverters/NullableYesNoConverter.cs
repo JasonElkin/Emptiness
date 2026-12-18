@@ -24,21 +24,6 @@ namespace Our.Umbraco.Emptiness.PropertyValueConverters
                 preview);
         }
 
-        public object? ConvertIntermediateToXPath(
-            IPublishedElement owner,
-            IPublishedPropertyType propertyType,
-            PropertyCacheLevel referenceCacheLevel,
-            object? inter,
-            bool preview)
-        {
-            return coreConverter.ConvertIntermediateToXPath(
-                owner,
-                propertyType,
-                referenceCacheLevel,
-                inter,
-                preview);
-        }
-
         public object? ConvertSourceToIntermediate(
             IPublishedElement owner,
             IPublishedPropertyType propertyType,

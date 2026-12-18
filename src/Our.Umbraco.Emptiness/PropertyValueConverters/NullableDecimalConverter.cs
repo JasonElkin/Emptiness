@@ -32,7 +32,18 @@ namespace Our.Umbraco.Emptiness.PropertyValueConverters
             // is it a double?
             if (source is double sourceDouble)
             {
-                return Convert.ToDecimal(sourceDouble);
+                return DecimalConversion.FromDouble(sourceDouble);
+            }
+
+            // is it an integer?
+            if (source is int sourceInt)
+            {
+                return (decimal)sourceInt;
+            }
+
+            if (source is long sourceLong)
+            {
+                return (decimal)sourceLong;
             }
 
             // is it a string?
@@ -62,21 +73,6 @@ namespace Our.Umbraco.Emptiness.PropertyValueConverters
             bool preview)
         {
             return coreConverter.ConvertIntermediateToObject(
-                owner,
-                propertyType,
-                referenceCacheLevel,
-                inter,
-                preview);
-        }
-
-        public object? ConvertIntermediateToXPath(
-            IPublishedElement owner,
-            IPublishedPropertyType propertyType,
-            PropertyCacheLevel referenceCacheLevel,
-            object? inter,
-            bool preview)
-        {
-            return coreConverter.ConvertIntermediateToXPath(
                 owner,
                 propertyType,
                 referenceCacheLevel,

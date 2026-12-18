@@ -1,12 +1,7 @@
-﻿using Moq;
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using Our.Umbraco.Emptiness.PropertyValueConverters;
 using System;
-using System.Linq;
-using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
-using Umbraco.Cms.Core.Strings;
 
 namespace Our.Umbraco.Nothingness.Tests.PropertyValueConverters
 {
@@ -59,19 +54,9 @@ namespace Our.Umbraco.Nothingness.Tests.PropertyValueConverters
         [Test, TestCaseSource("ValueTypeValues")]
         public void WillReturnCorrectlyConvertedValue(string type, object value, object expected)
         {
-            var mockPublishedContentTypeFactory = new Mock<IPublishedContentTypeFactory>();
-            mockPublishedContentTypeFactory.Setup(x => x.GetDataType(123))
-                .Returns(new PublishedDataType(123, "test", new Lazy<object>(() => new LabelConfiguration
-                {
-                    ValueType = type,
-                })));
-
-            var publishedPropType = new PublishedPropertyType(
-                new PublishedContentType(Guid.NewGuid(), 1234, "test", PublishedItemType.Content, Enumerable.Empty<string>(), Enumerable.Empty<PublishedPropertyType>(), ContentVariation.Nothing),
-                new PropertyType(Mock.Of<IShortStringHelper>(), "test", ValueStorageType.Nvarchar) { DataTypeId = 123 },
-                new PropertyValueConverterCollection(() => Enumerable.Empty<IPropertyValueConverter>()),
-                Mock.Of<IPublishedModelFactory>(),
-                mockPublishedContentTypeFactory.Object);
+#pragma warning disable CS0618 // LabelConfiguration is obsolete from Umbraco 19, but still drives the plain "Umbraco.Label" editor.
+            var publishedPropType = TestHelpers.PropertyType("Umbraco.Label", new LabelConfiguration { ValueType = type });
+#pragma warning restore CS0618
 
             var converter = new NullableLabelConverter();
 
@@ -79,6 +64,51 @@ namespace Our.Umbraco.Nothingness.Tests.PropertyValueConverters
             var result = converter.ConvertIntermediateToObject(null, publishedPropType, PropertyCacheLevel.Unknown, inter, false);
 
             Assert.AreEqual(result, expected);
+        }
+
+        // Umbraco 19+ has one label editor per value type, with no LabelConfiguration.
+        private static TestCaseData[] EditorAliasValues()
+        {
+            return new TestCaseData[]
+            {
+                new TestCaseData("Umbraco.Label.Integer", typeof(int?), "", null),
+                new TestCaseData("Umbraco.Label.Integer", typeof(int?), "42", 42),
+                new TestCaseData("Umbraco.Label.Integer", typeof(int?), 42L, 42),
+
+                new TestCaseData("Umbraco.Label.BigInt", typeof(long?), "", null),
+                new TestCaseData("Umbraco.Label.BigInt", typeof(long?), "9223372036854775807", long.MaxValue),
+                new TestCaseData("Umbraco.Label.BigInt", typeof(long?), long.MaxValue, long.MaxValue),
+
+                new TestCaseData("Umbraco.Label.Decimal", typeof(decimal?), "", null),
+                new TestCaseData("Umbraco.Label.Decimal", typeof(decimal?), "1.5", 1.5m),
+
+                new TestCaseData("Umbraco.Label.DateTime", typeof(DateTime?), "", null),
+                new TestCaseData("Umbraco.Label.DateTime", typeof(DateTime?), "2022-03-10", new DateTime(2022, 3, 10)),
+
+                new TestCaseData("Umbraco.Label.Time", typeof(TimeSpan?), "", null),
+                new TestCaseData("Umbraco.Label.Time", typeof(TimeSpan?), "01:02:03", new TimeSpan(1, 2, 3)),
+
+                new TestCaseData("Umbraco.Label.Text", typeof(string), null, ""),
+                new TestCaseData("Umbraco.Label.Text", typeof(string), "Ahoy!", "Ahoy!"),
+
+                // The plain label with no configuration holds a string.
+                new TestCaseData("Umbraco.Label", typeof(string), "Ahoy!", "Ahoy!"),
+            };
+        }
+
+        [Test, TestCaseSource("EditorAliasValues")]
+        public void WillUseEditorAliasToDetermineValueType(string editorAlias, Type expectedType, object value, object expected)
+        {
+            var publishedPropType = TestHelpers.PropertyType(editorAlias, null);
+
+            var converter = new NullableLabelConverter();
+
+            Assert.AreEqual(expectedType, converter.GetPropertyValueType(publishedPropType));
+
+            var inter = converter.ConvertSourceToIntermediate(null, publishedPropType, value, false);
+            var result = converter.ConvertIntermediateToObject(null, publishedPropType, PropertyCacheLevel.Unknown, inter, false);
+
+            Assert.AreEqual(expected, result);
         }
     }
 }
