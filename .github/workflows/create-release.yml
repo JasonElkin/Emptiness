@@ -9,6 +9,9 @@ jobs:
   build:
 
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the GitHub release
+      id-token: write   # NuGet Trusted Publishing (OIDC)
     defaults:
       run:
         working-directory: ./src
@@ -50,5 +53,13 @@ jobs:
             artifacts/*.snupkg
             LICENSE
 
+      # Trusted Publishing: exchanges GitHub's OIDC token for a short-lived NuGet API key.
+      # Requires a Trusted Publishing policy on nuget.org for this repository and workflow file.
+      - name: NuGet login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: JasonElkin86
+
       - name: Publish
-        run: dotnet nuget push ../artifacts/*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }}
+        run: dotnet nuget push ../artifacts/*.nupkg --source https://api.nuget.org/v3/index.json --api-key "${{ steps.nuget-login.outputs.NUGET_API_KEY }}"
