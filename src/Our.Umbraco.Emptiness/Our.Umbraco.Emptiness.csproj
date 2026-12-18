@@ -1,14 +1,14 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<TargetFramework>net6.0</TargetFramework>
+		<!-- net10.0: Umbraco 17 & 18. net11.0: Umbraco 19. -->
+		<TargetFrameworks>net10.0;net11.0</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<Description>Nullable Property Value Converters for value types in Umbraco</Description>
 		<Authors>Jason Elkin</Authors>
-		<Copyright>Copyright © 2022 Jason Elkin</Copyright>
+		<Copyright>Copyright © 2022-2026 Jason Elkin</Copyright>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageProjectUrl>https://github.com/JasonElkin/Emptiness</PackageProjectUrl>
 		<PackageIcon>icon.png</PackageIcon>
-		<PackageIconUrl>https://raw.githubusercontent.com/JasonElkin/Emptiness/main/docs/img/logo.png</PackageIconUrl>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<RepositoryUrl>https://github.com/JasonElkin/Emptiness</RepositoryUrl>
 		<RepositoryType>Git</RepositoryType>
@@ -19,12 +19,16 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 	</PropertyGroup>
 
-	<ItemGroup>
-		<PackageReference Include="Umbraco.Cms.Core" Version="10.0.0" />
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+		<PackageReference Include="Umbraco.Cms.Core" Version="[17.0.0, 19.0.0)" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<PackageReference Include="Umbraco.Cms.Core" Version="[19.0.0, 20.0.0)" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="icon.png" Pack="true" PackagePath="\" />
+		<None Include="icon.png" Pack="true" PackagePath="\" />
 		<None Include="..\..\README.md" Pack="true" PackagePath="\" />
 	</ItemGroup>
 

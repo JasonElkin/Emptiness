@@ -8,20 +8,34 @@ on:
 
 jobs:
   build:
+    name: Umbraco ${{ matrix.umbraco }}
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: ./src
 
+    strategy:
+      fail-fast: false
+      matrix:
+        # "floor" tests against the lowest version each target framework allows (17.0.0 and 19.0.0);
+        # the others test the latest release of each supported major.
+        umbraco: [ floor, "17.*", "18.*", "19.*" ]
+
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v7
+
     - name: Setup .NET
-      uses: actions/setup-dotnet@v1
+      uses: actions/setup-dotnet@v6
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: |
+          10.0.x
+          11.0.x
+
     - name: Restore dependencies
-      run: dotnet restore
+      run: dotnet restore ${{ matrix.umbraco != 'floor' && format('-p:UmbracoVersion={0}', matrix.umbraco) || '' }}
+
     - name: Build
-      run: dotnet build --no-restore
+      run: dotnet build --no-restore ${{ matrix.umbraco != 'floor' && format('-p:UmbracoVersion={0}', matrix.umbraco) || '' }}
+
     - name: Test
-      run: dotnet test --no-build --verbosity normal
+      run: dotnet test --no-build --verbosity normal ${{ matrix.umbraco != 'floor' && format('-p:UmbracoVersion={0}', matrix.umbraco) || '' }}

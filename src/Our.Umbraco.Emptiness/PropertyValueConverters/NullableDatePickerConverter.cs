@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Xml;
 using Umbraco.Cms.Core.Models.PublishedContent;
 using Umbraco.Cms.Core.PropertyEditors;
 using Umbraco.Cms.Core.PropertyEditors.ValueConverters;
@@ -27,23 +26,6 @@ namespace Our.Umbraco.Emptiness.PropertyValueConverters
             }
 
             return source as DateTime?;
-        }
-
-        public object? ConvertIntermediateToXPath(
-            IPublishedElement owner,
-            IPublishedPropertyType propertyType,
-            PropertyCacheLevel referenceCacheLevel,
-            object? inter,
-            bool preview)
-        {
-            var interDate = inter as DateTime?;
-
-            if (interDate is null)
-            {
-                return null;
-            }
-
-            return XmlConvert.ToString(interDate.Value, XmlDateTimeSerializationMode.Unspecified);
         }
 
         public bool IsConverter(IPublishedPropertyType propertyType)

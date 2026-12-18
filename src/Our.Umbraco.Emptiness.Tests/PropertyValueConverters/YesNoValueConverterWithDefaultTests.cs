@@ -1,12 +1,6 @@
-﻿using Moq;
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using Our.Umbraco.Emptiness.PropertyValueConverters;
-using System;
-using System.Linq;
-using Umbraco.Cms.Core.Models;
-using Umbraco.Cms.Core.Models.PublishedContent;
-using Umbraco.Cms.Core.PropertyEditors;
-using Umbraco.Cms.Core.Strings;
+using System.Collections.Generic;
 
 namespace Our.Umbraco.Nothingness.Tests.PropertyValueConverters
 {
@@ -29,25 +23,42 @@ namespace Our.Umbraco.Nothingness.Tests.PropertyValueConverters
         [TestCase(null, true, true)]
         public void WillConvertOrReturnDefaultConfigValue(object value, bool defaultValue, bool expected)
         {
-            var mockPublishedContentTypeFactory = new Mock<IPublishedContentTypeFactory>();
-            mockPublishedContentTypeFactory.Setup(x => x.GetDataType(123))
-                .Returns(new PublishedDataType(123, "test", new Lazy<object>(() => new TrueFalseConfiguration
-                {
-                    Default = defaultValue
-                })));
-
-            var publishedPropType = new PublishedPropertyType(
-                new PublishedContentType(Guid.NewGuid(), 1234, "test", PublishedItemType.Content, Enumerable.Empty<string>(), Enumerable.Empty<PublishedPropertyType>(), ContentVariation.Nothing),
-                new PropertyType(Mock.Of<IShortStringHelper>(), "test", ValueStorageType.Nvarchar) { DataTypeId = 123 },
-                new PropertyValueConverterCollection(() => Enumerable.Empty<IPropertyValueConverter>()),
-                Mock.Of<IPublishedModelFactory>(),
-                mockPublishedContentTypeFactory.Object);
+            var publishedPropType = TestHelpers.PropertyType(
+                "Umbraco.TrueFalse",
+                new Dictionary<string, object> { ["default"] = defaultValue });
 
             var pvc = new YesNoDefaultConverter();
 
             var converted = pvc.ConvertSourceToIntermediate(null, publishedPropType, value, false);
 
             Assert.AreEqual(expected, converted);
+        }
+
+        [TestCase(null, false)]
+        [TestCase("", false)]
+        public void WillReturnFalseWhenNoDefaultIsConfigured(object value, bool expected)
+        {
+            var emptyConfig = TestHelpers.PropertyType("Umbraco.TrueFalse", new Dictionary<string, object>());
+            var noConfig = TestHelpers.PropertyType("Umbraco.TrueFalse", null);
+
+            var pvc = new YesNoDefaultConverter();
+
+            Assert.AreEqual(expected, pvc.ConvertSourceToIntermediate(null!, emptyConfig, value, false));
+            Assert.AreEqual(expected, pvc.ConvertSourceToIntermediate(null!, noConfig, value, false));
+        }
+
+        [TestCase("1", true)]
+        [TestCase("true", true)]
+        [TestCase("0", false)]
+        public void WillReadDefaultStoredAsString(string defaultValue, bool expected)
+        {
+            var publishedPropType = TestHelpers.PropertyType(
+                "Umbraco.TrueFalse",
+                new Dictionary<string, object> { ["default"] = defaultValue });
+
+            var pvc = new YesNoDefaultConverter();
+
+            Assert.AreEqual(expected, pvc.ConvertSourceToIntermediate(null!, publishedPropType, null, false));
         }
     }
 }
